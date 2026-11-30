@@ -15,6 +15,7 @@ Neural Networks* (GFHNNs) of [brantner2026learning](@cite), and, when it is buil
 > (PGFHNNs). By interpreting the multiple Stratonovich integrals appearing in the
 > Stratonovich-Taylor expansion as parameters, the same framework can be applied to stochastic
 > forced Hamiltonian systems whenever information about the underlying Wiener process is available.
+> […]
 
 ## Forced Hamiltonian Systems
 

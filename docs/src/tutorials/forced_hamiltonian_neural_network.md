@@ -2,8 +2,8 @@
 
 In this tutorial we train a [generalized forced Hamiltonian neural network](@ref gfhnn_architecture)
 (GFHNN) [brantner2026learning](@cite) on the linearly damped harmonic oscillator, and compare it
-with a [generalized Hamiltonian network](@ref ghnn_architecture) of the same size, which has no
-forcing.
+with a [generalized Hamiltonian network](@ref ghnn_architecture) with the same width and number of
+integrators, which has no forcing.
 
 ## The System
 
@@ -119,7 +119,9 @@ The energy of the forced network decays along the trajectory, as that of the dam
 although not at every step and not at the exact rate. The map of the
 unforced network is symplectic, so it preserves area in the phase plane, whatever its weights. The
 exact flow over one step shrinks area by the factor ``e^{-\nu\Delta t}``, which no symplectic map
-does, and the unforced network cannot follow the decay.
+does. A symplectic map can still lower the energy along a single trajectory, but the trained
+unforced network does not: its energy oscillates about its initial value, as the plot shows and the
+energies at ``t = 60`` confirm.
 
 ```@example gfhnn
 (exact = H(last(exact)), forced = H(last(forced)), unforced = H(last(unforced)))
