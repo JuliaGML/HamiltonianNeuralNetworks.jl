@@ -115,7 +115,8 @@ axislegend(ax_q; position = :rt)
 fig
 ```
 
-The forced network loses energy along the trajectory, as the damped oscillator does. The map of the
+The energy of the forced network decays along the trajectory, as that of the damped oscillator does,
+although not at every step and not at the exact rate. The map of the
 unforced network is symplectic, so it preserves area in the phase plane, whatever its weights. The
 exact flow over one step shrinks area by the factor ``e^{-\nu\Delta t}``, which no symplectic map
 does, and the unforced network cannot follow the decay.

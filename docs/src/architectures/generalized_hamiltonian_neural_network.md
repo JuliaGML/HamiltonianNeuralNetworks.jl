@@ -48,7 +48,7 @@ Its `forcing_type` names what the forcing reads — `:Q`, `:P` or `:QP` — as i
 [`ForcedSympNet`](@extref GeometricMachineLearning.ForcedSympNet). With `forcing_type = :QP` the
 architecture is the generalized forced Hamiltonian neural network of [brantner2026learning](@cite),
 for which a universal approximation theorem holds; see
-[Forced Hamiltonian Neural Networks](@ref gfhnn_architecture).
+[Forced Hamiltonian Neural Network](@ref gfhnn_architecture).
 
 ## The symbolic pullback
 

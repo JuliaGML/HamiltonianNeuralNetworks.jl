@@ -9,7 +9,7 @@ Each integrator is a [`SymplecticEulerA`](@ref) step, a
 step, in that order: the forcing acts on ``\dot{p}``, so it precedes the step that changes ``p``.
 With `forcing_type = :QP` each integrator is a Lagrange-d'Alembert-Euler map, and the architecture
 is the generalized forced Hamiltonian neural network of [brantner2026learning](@cite); see
-[Forced Hamiltonian Neural Networks](@ref gfhnn_architecture). Also compare
+[Forced Hamiltonian Neural Network](@ref gfhnn_architecture). Also compare
 [`ForcedSympNet`](@extref GeometricMachineLearning.ForcedSympNet).
 
 # Constructor

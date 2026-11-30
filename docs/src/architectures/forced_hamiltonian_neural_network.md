@@ -1,4 +1,4 @@
-# [Forced Hamiltonian Neural Networks](@id gfhnn_architecture)
+# [Forced Hamiltonian Neural Network](@id gfhnn_architecture)
 
 [`ForcedGeneralizedHamiltonianArchitecture`](@ref) implements the *Generalized Forced Hamiltonian
 Neural Networks* (GFHNNs) of [brantner2026learning](@cite), and, when it is built with
@@ -31,15 +31,15 @@ where ``H: T^*Q \times \mathbb{R} \longrightarrow \mathbb{R}`` is the Hamiltonia
 ``f_H: T^*Q \times \mathbb{R} \longrightarrow T^*Q`` is a fiber-preserving mapping representing
 external non-conservative forcing, given in coordinates by ``f_H(q,p,t) = (q, f(q,p,t))``. The
 corresponding flow ``F_{t,t_0}: T^*Q \longrightarrow T^*Q`` depends on both the final time ``t`` and
-the initial time ``t_0``. We refer to the flows of forced Hamiltonian systems as
+the initial time ``t_0``. The flows of forced Hamiltonian systems are called
 *Lagrange-d'Alembert flows*.
 
 !!! info "Standing assumptions on the forced Hamiltonian system"
     [brantner2026learning; Assumption 2.1](@cite) Let ``T>0`` and let ``r\ge 0`` be an integer.
-    Throughout this work, we consider a forced Hamiltonian system with the Hamiltonian
+    A forced Hamiltonian system with the Hamiltonian
     ``H: T^*Q \times [0,T] \longrightarrow \mathbb{R}`` and the forcing term
-    ``f: T^*Q \times [0,T] \longrightarrow \mathbb{R}^n``, and assume that the following conditions
-    hold:
+    ``f: T^*Q \times [0,T] \longrightarrow \mathbb{R}^n`` satisfies the standing assumptions if the
+    following conditions hold:
     1. ``H \in C^{r+2}(T^*Q\times [0,T])`` and ``f \in C^{r+1}(T^*Q\times [0,T], \mathbb{R}^n)``;
     2. ``H`` is hyperregular, that is, for all ``t \in [0,T]``, the fiber derivative
        ``\mathbb{F}H(\cdot,\cdot,t): T^*Q \ni (q,p) \longmapsto \big(q,\frac{\partial H}{\partial p}(q,p,t) \big) \in TQ``
@@ -65,9 +65,9 @@ it. Forced Hamiltonian systems have an underlying variational principle instead,
 
 ## Lagrange-d'Alembert-Euler Maps
 
-For separable and time-independent Hamiltonians ``H(q,p)=T(p)+U(q)``, the Lagrange-d'Alembert-Euler
-integrator becomes explicit. In particular, setting ``\Delta t=1``, we obtain mappings of the form
-[brantner2026learning; Eq. (3.2)](@cite)
+For separable and time-independent Hamiltonians ``H(q,p)=T(p)+U(q)``, a symplectic Euler step
+with the forcing evaluated at ``(q_{k+1}, p_k)`` is explicit. With ``\Delta t=1`` it gives the
+mappings [brantner2026learning; Eq. (3.2)](@cite)
 
 ```math
 \begin{aligned}
@@ -76,14 +76,14 @@ p_{k+1} &= p_k-\frac{\partial U}{\partial q}(q_{k+1})+ f(q_{k+1},p_k),
 \end{aligned}
 ```
 
-which we refer to as *Lagrange-d'Alembert-Euler maps*, and denote them by the shorthand
-``LDE_{T,U,f}(q_k,p_k)``. We further denote by
+called *Lagrange-d'Alembert-Euler maps* and denoted by the shorthand ``LDE_{T,U,f}(q_k,p_k)``.
+Further,
 
 ```math
 LDE^r(T^*Q) = \Big\{ LDE_{T,U,f} \,\Big |\, T, U\in C^{r+1}(\mathbb{R}^n), f \in C^r(\mathbb{R}^{2n},\mathbb{R}^n) \Big\}
 ```
 
-the set of all such mappings of class ``C^r``.
+is the set of all such mappings of class ``C^r``.
 
 A GFHNN is a concatenation of Lagrange-d'Alembert-Euler maps. Each map includes a separable
 Hamiltonian and a forcing term, where the kinetic and potential energies, as well as the forcing
@@ -127,15 +127,15 @@ where ``\mathcal{A}^r`` denotes the set of all activation functions
 non-constant. Multilayer perceptrons are universal approximators of ``C^r`` functions
 [hornik1991approximation](@cite). In fact, the subset of
 ``\mathcal{N}^r_\sigma(\mathbb{R}^n,\mathbb{R}^m)`` consisting of neural networks with a single
-hidden layer is already uniformly ``r``-dense on compacta in ``C^r(\mathbb{R}^n,\mathbb{R}^m)``. We
-further define
+hidden layer is already uniformly ``r``-dense on compacta in ``C^r(\mathbb{R}^n,\mathbb{R}^m)``. The
+maps of the theorem are in the set
 
 ```math
 LDE^r_{\mathcal{N}_\sigma}(T^*Q)= \Big\{ LDE_{\tilde T, \tilde U, \tilde f} \; \Big| \; \tilde T, \tilde U \in \mathcal{N}^{r+1}_\sigma(\mathbb{R}^n,\mathbb{R}) \text{ and } \tilde f \in \mathcal{N}^{r}_\sigma(\mathbb{R}^{2n},\mathbb{R}^n) \Big\},
 ```
 
-where, for simplicity, we assume that the same activation function ``\sigma \in \mathcal{A}^{r+1}``
-is used for all three neural networks ``\tilde T``, ``\tilde U``, and ``\tilde f``.
+where the same activation function ``\sigma \in \mathcal{A}^{r+1}`` is used for all three neural
+networks ``\tilde T``, ``\tilde U``, and ``\tilde f``.
 
 !!! info "Universal approximation theorem for GFHNNs"
     [brantner2026learning; Theorem 3.4](@cite) Let ``r\ge 0`` be an integer and let
@@ -154,7 +154,7 @@ one-step method, and it converges to ``\varphi`` in the ``C^r`` norm on compact 
 [brantner2026learning; Theorem 2.3](@cite). The step of the force alone is the map
 ``LDE_{0,0,\Delta t f(\cdot,\cdot,t_k)}``, and the symplectic Euler step of the Hamiltonian part is
 approximated by Hénon-like maps [turaev2003polynomial; Theorem 2](@cite), each of which is a
-composition of four Lagrange-d'Alembert-Euler maps [jin2020sympnets](@cite). By Proposition 3.3,
+composition of Lagrange-d'Alembert-Euler maps [jin2020sympnets](@cite). By Proposition 3.3,
 multilayer perceptrons approximate ``T``, ``U`` and ``f`` with their derivatives on compact sets
 [hornik1991approximation; Theorem 3](@cite).
 
@@ -178,9 +178,9 @@ LDE^\mathrm{aug}_{T,U,f}(q,p,\mu) = \Big(LDE_{T(\cdot,\mu),U(\cdot,\mu),f(\cdot,
 applies the Lagrange-d'Alembert-Euler map corresponding to the parameter value ``\mu`` to the
 ``(q,p)`` variables and leaves the parameter ``\mu`` unchanged. A PGFHNN is a concatenation of
 augmented Lagrange-d'Alembert-Euler maps in which the kinetic and potential energies, together with
-the forcing term, are represented by multilayer perceptrons that take as input both the dynamic
-variables ``q`` and ``p``, as well as the parameter ``\mu``
-[brantner2026learning; Section 4.2](@cite). This is
+the forcing term, are represented by multilayer perceptrons that also read the parameter ``\mu``:
+``\tilde T`` reads ``p`` and ``\mu``, ``\tilde U`` reads ``q`` and ``\mu``, and ``\tilde f`` reads
+``q``, ``p`` and ``\mu`` [brantner2026learning; Section 4.2](@cite). This is
 [`ForcedGeneralizedHamiltonianArchitecture`](@ref) built with `parameters`, and called as
 `nn(x, μ)`; see [Parameter dependence](@ref "Parameter dependence"). The network returns the state
 alone, which is the projection ``\pi`` below.
