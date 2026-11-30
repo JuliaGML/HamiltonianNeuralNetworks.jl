@@ -55,6 +55,10 @@ loss_history = train!(nn, TrainingOptimizer(nn.params; algorithm = Adam()), dl, 
 ## Documentation
 
 The [tutorial](https://juliagml.github.io/HamiltonianNeuralNetworks.jl/latest/tutorials/hamiltonian_neural_network/)
-trains on vector field data and on phase space data. The
+trains on vector field data and on phase space data, and the
+[forced network tutorial](https://juliagml.github.io/HamiltonianNeuralNetworks.jl/latest/tutorials/forced_hamiltonian_neural_network/)
+learns a damped oscillator. `ForcedGeneralizedHamiltonianArchitecture` implements the generalized
+forced Hamiltonian neural networks of
+[Brantner and Tyranowski, arXiv:2608.19688](https://arxiv.org/abs/2608.19688). The
 [manual](https://juliagml.github.io/HamiltonianNeuralNetworks.jl/latest) describes the
 architectures and the losses.
