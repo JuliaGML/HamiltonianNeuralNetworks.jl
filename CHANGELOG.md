@@ -23,6 +23,11 @@ This package is pre-1.0, so every minor release is potentially breaking in the s
   `scripts/verification/forced_ghnn_lagrange_dalembert_euler.jl` checks the forward pass against
   the composition of the maps, with the gradients of the energy networks taken by finite
   differences.
+* **`nhidden` and `n_forcing_layers` count the hidden layers after the first dense layer.** The
+  docstrings of `GeneralizedHamiltonianArchitecture` and `ForcedGeneralizedHamiltonianArchitecture`
+  say so, as the forced network page already did: `0` gives a single hidden layer. The page also
+  states the order of the stochastic implicit midpoint method, which its sentence on higher orders
+  refers to, and that its step is a Lagrange-d'Alembert map for a sufficiently small time step.
 
 
 ## [0.2.0] — 2026-11-24

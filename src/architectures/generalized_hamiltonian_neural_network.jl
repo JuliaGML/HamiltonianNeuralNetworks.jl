@@ -351,7 +351,8 @@ Also see [`StandardHamiltonianArchitecture`](@ref) and
 The constructor takes the following input arguments:
 1. `dim`: system dimension, which is even,
 2. `width = dim`: width of the hidden layer. By default this is equal to `dim`,
-3. `nhidden = 1`: the number of hidden layers of each energy network,
+3. `nhidden = 1`: the number of hidden layers of each energy network after its first dense layer,
+   so `0` gives a single hidden layer,
 4. `n_integrators = 1`: the number of integrators used in the GHNN,
 5. `activation = AbstractNeuralNetworks.TanhActivation()`: the activation function used in the GHNN,
 6. `parameters = NullParameters()`: the parameters of the system, which fix the length of the flat
