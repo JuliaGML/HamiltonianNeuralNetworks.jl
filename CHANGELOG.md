@@ -6,6 +6,25 @@ This package is pre-1.0, so every minor release is potentially breaking in the s
 [SemVer](https://semver.org) for `0.x` versions.
 
 
+## [Unreleased] — targeting 0.2.1
+
+### Documentation
+
+* **A page and a tutorial on generalized forced Hamiltonian neural networks.** The page
+  *Forced Hamiltonian Neural Network* shows that `ForcedGeneralizedHamiltonianArchitecture` with
+  `forcing_type = :QP` is a composition of Lagrange-d'Alembert-Euler maps, the GFHNN of Brantner
+  and Tyranowski, arXiv:2608.19688, and states the universal approximation theorems of that paper
+  for it and for its parametric form, with the time-dependent and stochastic systems that the
+  parametric form covers. The tutorial trains the architecture and its unforced counterpart on the
+  linearly damped harmonic oscillator. The home page, the README, the generalized network page and
+  the docstring of `ForcedGeneralizedHamiltonianArchitecture` cite the paper, and the bibliography
+  adds it with the approximation results of Hornik (1991), Turaev (2003) and Jin et al. (2020) that
+  its proof uses.
+  `scripts/verification/forced_ghnn_lagrange_dalembert_euler.jl` checks the forward pass against
+  the composition of the maps, with the gradients of the energy networks taken by finite
+  differences.
+
+
 ## [0.2.0] — 2026-11-24
 
 ### Breaking Changes

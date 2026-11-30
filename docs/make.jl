@@ -31,7 +31,11 @@ makedocs(;
         "Home" => "index.md",
         "Hamiltonian Neural Network" => "architectures/hamiltonian_neural_network.md",
         "Generalized Hamiltonian Neural Network" => "architectures/generalized_hamiltonian_neural_network.md",
-        "Tutorial" => "tutorials/hamiltonian_neural_network.md",
+        "Forced Hamiltonian Neural Network" => "architectures/forced_hamiltonian_neural_network.md",
+        "Tutorials" => [
+            "Hamiltonian Neural Network" => "tutorials/hamiltonian_neural_network.md",
+            "Forced Hamiltonian Neural Network" => "tutorials/forced_hamiltonian_neural_network.md"
+        ],
         "References" => "references.md"
     ]
 )

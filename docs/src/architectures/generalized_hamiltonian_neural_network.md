@@ -45,7 +45,10 @@ vector that enters an energy network, and the values arrive with each call, one 
 [`ForcingLayer`](@extref GeometricMachineLearning.ForcingLayer) between the two steps of each
 integrator: a forcing enters the ``\dot{p}`` equation, so it precedes the step that changes ``p``.
 Its `forcing_type` names what the forcing reads — `:Q`, `:P` or `:QP` — as in
-[`ForcedSympNet`](@extref GeometricMachineLearning.ForcedSympNet).
+[`ForcedSympNet`](@extref GeometricMachineLearning.ForcedSympNet). With `forcing_type = :QP` the
+architecture is the generalized forced Hamiltonian neural network of [brantner2026learning](@cite),
+for which a universal approximation theorem holds; see
+[Forced Hamiltonian Neural Network](@ref gfhnn_architecture).
 
 ## The symbolic pullback
 
