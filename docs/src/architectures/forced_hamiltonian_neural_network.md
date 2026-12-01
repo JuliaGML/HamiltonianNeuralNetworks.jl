@@ -231,7 +231,10 @@ Wiener process paths ``W(t_0), W(t_1), \ldots`` is also available
 [brantner2026learning; Section 5.2](@cite). The stochastic implicit midpoint method is strongly
 convergent of order ``1/2`` in general and of order ``1`` for commutative noise
 [brantner2026learning; Section 5.2](@cite). In order to achieve a higher order of convergence, a
-numerical scheme must involve higher-order multiple Stratonovich integrals, which then enter as
-additional parameters.
+numerical scheme must involve higher-order multiple Stratonovich integrals, which then enter
+``\varphi_\mu`` as additional parameters: a scheme of order ``3/2`` must involve, besides the
+increments ``\Delta W^i``, the integrals
+``J_{i,0} = \int_{t_k}^{t_{k+1}} \big(W^i(s) - W^i(t_k)\big)\, ds``, so that
+``\mu = (\Delta W^i, J_{j,0})`` [brantner2026learning; Section 5.2](@cite).
 
 The [forced network tutorial](@ref gfhnn_tutorial) trains a GFHNN on a damped harmonic oscillator.
