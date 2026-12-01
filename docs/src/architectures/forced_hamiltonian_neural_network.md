@@ -235,6 +235,10 @@ numerical scheme must involve higher-order multiple Stratonovich integrals, whic
 ``\varphi_\mu`` as additional parameters: a scheme of order ``3/2`` must involve, besides the
 increments ``\Delta W^i``, the integrals
 ``J_{i,0} = \int_{t_k}^{t_{k+1}} \big(W^i(s) - W^i(t_k)\big)\, ds``, so that
-``\mu = (\Delta W^i, J_{j,0})`` [brantner2026learning; Section 5.2](@cite).
+``\mu = (\Delta W^i, J_{j,0})`` [brantner2026learning; Section 5.2](@cite).[^commutative]
+
+[^commutative]: For commutative noise the integrals ``J_{i,j}`` enter only through
+    ``J_{i,j} + J_{j,i} = \Delta W^i \Delta W^j``, so order ``1`` needs only the increments. Order
+    ``3/2`` still needs ``J_{i,0}``, which the increments do not determine.
 
 The [forced network tutorial](@ref gfhnn_tutorial) trains a GFHNN on a damped harmonic oscillator.

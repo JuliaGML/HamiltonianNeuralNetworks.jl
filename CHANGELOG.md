@@ -28,7 +28,8 @@ This package is pre-1.0, so every minor release is potentially breaking in the s
   say so, as the forced network page already did: `0` gives a single hidden layer. The page also
   states the order of the stochastic implicit midpoint method, which its sentence on higher orders
   refers to, that its step is a Lagrange-d'Alembert map for a sufficiently small time step, and
-  the parameters of an order-3/2 scheme.
+  the parameters of an order-3/2 scheme. The bibliography entry of arXiv:2608.19688 follows its
+  record.
 
 
 ## [0.2.0] — 2026-11-24
