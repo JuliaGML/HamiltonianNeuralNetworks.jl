@@ -225,10 +225,20 @@ forcing terms, ``W(t)=(W^1(t),\ldots,W^m(t))`` is the standard ``m``-dimensional
 ``\circ`` denotes Stratonovich integration. Stochasticity and time-dependence enter a stochastic
 Lagrange-d'Alembert integrator, such as the stochastic implicit midpoint method, via the Wiener
 process increments ``\Delta W^i``. With the increments replaced by a deterministic parameter
-``\mu``, the step is a parameter-dependent Lagrange-d'Alembert map ``\varphi_\mu``, which can be
-learnt from data with a PGFHNN if information about the discrete Wiener process paths
-``W(t_0), W(t_1), \ldots`` is also available [brantner2026learning; Section 5.2](@cite). In order to
-achieve a higher order of convergence, a numerical scheme must involve higher-order multiple
-Stratonovich integrals, which then enter as additional parameters.
+``\mu``, the step, for a sufficiently small time step, is a parameter-dependent Lagrange-d'Alembert
+map ``\varphi_\mu``, which can be learnt from data with a PGFHNN if information about the discrete
+Wiener process paths ``W(t_0), W(t_1), \ldots`` is also available
+[brantner2026learning; Section 5.2](@cite). The stochastic implicit midpoint method is strongly
+convergent of order ``1/2`` in general and of order ``1`` for commutative noise
+[brantner2026learning; Section 5.2](@cite). In order to achieve a higher order of convergence, a
+numerical scheme must involve higher-order multiple Stratonovich integrals, which then enter
+``\varphi_\mu`` as additional parameters: a scheme of order ``3/2`` must involve, besides the
+increments ``\Delta W^i``, the integrals
+``J_{i,0} = \int_{t_k}^{t_{k+1}} \big(W^i(s) - W^i(t_k)\big)\, ds``, so that
+``\mu = (\Delta W^i, J_{j,0})`` [brantner2026learning; Section 5.2](@cite).[^commutative]
+
+[^commutative]: For commutative noise the integrals ``J_{i,j}`` enter only through
+    ``J_{i,j} + J_{j,i} = \Delta W^i \Delta W^j``, so order ``1`` needs only the increments. Order
+    ``3/2`` still needs ``J_{i,0}``, which the increments do not determine.
 
 The [forced network tutorial](@ref gfhnn_tutorial) trains a GFHNN on a damped harmonic oscillator.

@@ -15,7 +15,8 @@ is the generalized forced Hamiltonian neural network of [brantner2026learning](@
 # Constructor
 
 The constructor takes the arguments of [`GeneralizedHamiltonianArchitecture`](@ref) and
-1. `n_forcing_layers = 2`: the number of hidden layers of the network of each forcing layer,
+1. `n_forcing_layers = 2`: the number of hidden layers of the network of each forcing layer after
+   its first dense layer, so `0` gives a single hidden layer,
 2. `forcing_type = :P`: what the forcing reads, `:Q`, `:P` or `:QP`; see
    [`ForcingLayer`](@extref GeometricMachineLearning.ForcingLayer).
 """
