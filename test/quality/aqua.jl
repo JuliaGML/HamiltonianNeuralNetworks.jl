@@ -17,7 +17,7 @@ test_explicit_imports(HamiltonianNeuralNetworks;
     all_qualified_accesses_are_public = false)
 
 const NON_PUBLIC_QUALIFIED = (
-    :TanhActivation, :dim, :Initializer,          # AbstractNeuralNetworks
+    :dim, :Initializer,                           # AbstractNeuralNetworks
     :Callable,                                    # Base
     :Jacobian, :symbolic_parameter_gradient,      # SymbolicNeuralNetworks
     :symbolic_differentials, :symbolic_derivative, # SymbolicNeuralNetworks
