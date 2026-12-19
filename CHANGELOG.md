@@ -19,8 +19,9 @@ This package is pre-1.0, so every minor release is potentially breaking in the s
   AbstractNeuralNetworks, and they return the same values, so no source line changes. The floor
   0.11.1 is the release that exports `TanhActivation`, so the Aqua test no longer lists it among the
   non-public names this package reaches. An environment that holds a 0.10 release of either package
-  cannot install this version. GeometricMachineLearning resolves beside AbstractNeuralNetworks 0.11
-  from its release 0.10.2 on; the bound `GeometricMachineLearning = "0.10"` admits it.
+  cannot install this version. `GeometricMachineLearning` rises from `"0.10"` to `"0.10.2"`, in the
+  package and in the scripts environment: 0.10.2 is the first release that admits
+  AbstractNeuralNetworks 0.11, so 0.10.0 and 0.10.1 cannot be installed beside this version.
 
 ### Documentation
 
