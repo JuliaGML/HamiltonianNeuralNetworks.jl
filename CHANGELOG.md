@@ -6,7 +6,21 @@ This package is pre-1.0, so every minor release is potentially breaking in the s
 [SemVer](https://semver.org) for `0.x` versions.
 
 
-## [Unreleased] — targeting 0.2.1
+## [Unreleased] — targeting 0.3.0
+
+### Breaking Changes
+
+* **AbstractNeuralNetworks 0.11.1 and SymbolicNeuralNetworks 0.11 are required.** `[compat]`
+  takes `AbstractNeuralNetworks = "0.11.1"` and `SymbolicNeuralNetworks = "0.11"`, from `"0.10"`
+  for both, and accepts no 0.10 release of either; the two bounds move together, because
+  SymbolicNeuralNetworks 0.11 requires AbstractNeuralNetworks 0.11. In 0.11 the methods
+  `input_dimension(::Chain)` and `output_dimension(::Chain)` belong to AbstractNeuralNetworks and
+  no longer to SymbolicNeuralNetworks; this package already imports both functions from
+  AbstractNeuralNetworks, and they return the same values, so no source line changes. The floor
+  0.11.1 is the release that exports `TanhActivation`, so the Aqua test no longer lists it among the
+  non-public names this package reaches. An environment that holds a 0.10 release of either package
+  cannot install this version. GeometricMachineLearning resolves beside AbstractNeuralNetworks 0.11
+  from its release 0.10.2 on; the bound `GeometricMachineLearning = "0.10"` admits it.
 
 ### Documentation
 
