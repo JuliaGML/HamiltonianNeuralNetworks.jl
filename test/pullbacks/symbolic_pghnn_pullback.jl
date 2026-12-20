@@ -15,6 +15,7 @@ import Random
 
 include("../helpers/eltypes.jl")
 include("../helpers/parameter_leaves.jl")
+include("../helpers/diag_f32.jl")
 
 Random.seed!(1234)
 
@@ -262,6 +263,7 @@ end
     output = rand(T, 4, 1, n_samples)
 
     value, back = pullback(params(nn), nn.model, (input, output, μs))
+    diag_forced(T, architecture, nn, pullback, input, output, μs)
     @test value isa T
     @test value ≈ ParametricLoss()(nn.model, params(nn), input, output, μs)
     reference_value, reference_back = ZygotePullback(ParametricLoss())(
@@ -271,6 +273,9 @@ end
     reference
         @test eltype(leaf) === T
         @test leaf ≈ reference rtol = 1000 * eps(T)
+        println(
+            DIAG, " stacked T=", T, " ok=", isapprox(leaf, reference; rtol = 1000 * eps(T)),
+            " leaf=", leaf, " ref=", reference)
     end
 
     paired_input = (q = input[1:2, :, :], p = input[3:4, :, :])
