@@ -10,6 +10,13 @@ This package is pre-1.0, so every minor release is potentially breaking in the s
 
 ### Breaking Changes
 
+* **Julia 1.13 is required.** `[compat]` takes `julia = "1.13"`, from `"1.12"`. Julia 1.12
+  compiles the generated Float32 gradient of `SymbolicPullback(arch, ParametricLoss())` for a
+  `ForcedGeneralizedHamiltonianArchitecture` wrongly on x86-64 CPUs with AVX-512: some entries are
+  off by percents or more, with no error. The same code is right on Julia 1.12 for AVX2 targets, at
+  `-O1` and with `--check-bounds=yes`, and on Julia 1.13 on every target that CI runs, so the fault
+  is in the compiler, not in this package or in the code that Symbolics generates.
+
 * **AbstractNeuralNetworks 0.11.1 and SymbolicNeuralNetworks 0.11 are required.** `[compat]`
   takes `AbstractNeuralNetworks = "0.11.1"` and `SymbolicNeuralNetworks = "0.11"`, from `"0.10"`
   for both, and accepts no 0.10 release of either; the two bounds move together, because
