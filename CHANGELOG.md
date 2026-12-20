@@ -15,7 +15,9 @@ This package is pre-1.0, so every minor release is potentially breaking in the s
   `ForcedGeneralizedHamiltonianArchitecture` wrongly on x86-64 CPUs with AVX-512: some entries are
   off by percents or more, with no error. The same code is right on Julia 1.12 for AVX2 targets, at
   `-O1` and with `--check-bounds=yes`, and on Julia 1.13 on every target that CI runs, so the fault
-  is in the compiler, not in this package or in the code that Symbolics generates.
+  is in the compiler, not in this package or in the code that Symbolics generates. The test
+  environment takes Zygote 0.7.7 (`[compat]` `"0.7.7"`, from `"0.7.5"`): 0.7.5 and 0.7.6 import
+  `typesof` from `InteractiveUtils`, which Julia 1.13 no longer provides, and fail to precompile.
 
 * **AbstractNeuralNetworks 0.11.1 and SymbolicNeuralNetworks 0.11 are required.** `[compat]`
   takes `AbstractNeuralNetworks = "0.11.1"` and `SymbolicNeuralNetworks = "0.11"`, from `"0.10"`
