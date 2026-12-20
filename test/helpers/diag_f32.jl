@@ -59,17 +59,53 @@ function diag_forced(T, architecture, nn, pullback, input, output, μs)
     end
 
     T === Float32 || return nothing
+    diag_kernels(gf, xin, yout, ps, params(nn64); label = "in-test")
+
+    # The same check in fresh processes, with other CPU targets, flags and compile orders.
+    script = joinpath(@__DIR__, "diag_f32_sub.jl")
+    project = Base.active_project()
+    variants = [
+        ("native", ``),
+        ("native-plain-first", ``),
+        ("native-64-first", ``),
+        ("x86-64-v3", `-C x86-64-v3`),
+        ("x86-64-v4", `-C x86-64-v4`),
+        ("znver4", `-C znver4`),
+        ("generic", `-C generic`),
+        ("native-O1", `-O1`),
+        ("native-checkbounds-yes", `--check-bounds=yes`)
+    ]
+    for (label, flags) in variants
+        launcher = tempname() * ".jl"
+        write(launcher, "label = $(repr(label))\ninclude($(repr(script)))\n")
+        command = `$(Base.julia_cmd()) --startup-file=no $flags --project=$project $launcher`
+        println(DIAG, " subprocess ", label, ": ", command)
+        try
+            run(command)
+        catch e
+            println(DIAG, " subprocess ", label, " failed: ", sprint(showerror, e))
+        end
+    end
+    nothing
+end
+
+# Run each generated kernel of `gf` as a `RuntimeGeneratedFunction` and as an ordinary `eval`'d
+# function in the element type of `ps`, and compare both with the kernel in Float64.
+function diag_kernels(gf, xin, yout, ps, ps64; label, plain_first = false,
+        f64_first = false, print_expression = false)
     for (j, f) in enumerate(diag_batched_functions(gf))
         SNN = parentmodule(typeof(f))
         kernel = f.kernel!
         RGF = parentmodule(typeof(kernel))
         expression = RGF.get_expression(kernel)
         text = string(Base.remove_linenums!(deepcopy(expression)))
-        println(DIAG, " kernel ", j, " module=", RGF, " length=", length(text),
+        println(DIAG, " [", label, "] kernel ", j, " length=", length(text),
             " hash=", string(hash(text); base = 16))
-        println("::group::", DIAG, " kernel ", j, " expression")
-        println(text)
-        println("::endgroup::")
+        if print_expression
+            println("::group::", DIAG, " kernel ", j, " expression")
+            println(text)
+            println("::endgroup::")
+        end
 
         # The same expression as an ordinary function, compiled outside RuntimeGeneratedFunctions.
         plain = Core.eval(SNN, expression)
@@ -77,15 +113,22 @@ function diag_forced(T, architecture, nn, pullback, input, output, μs)
         o1 = SNN.allocate_batch_output(outT, f.equation_size, size(xin, 2), f.reduction)
         o2 = SNN.allocate_batch_output(outT, f.equation_size, size(xin, 2), f.reduction)
         o3 = SNN.allocate_batch_output(Float64, f.equation_size, size(xin, 2), f.reduction)
-        ps64 = params(nn64)
+        x64, y64 = Float64.(xin), Float64.(yout)
+        f64_first && kernel(similar(o3), x64, y64, ps64, first(axes(xin, 2)))
         for k in axes(xin, 2)
-            kernel(o1, xin, yout, ps, k)
-            Base.invokelatest(plain, o2, xin, yout, ps, k)
-            kernel(o3, Float64.(xin), Float64.(yout), ps64, k)
+            if plain_first
+                Base.invokelatest(plain, o2, xin, yout, ps, k)
+                kernel(o1, xin, yout, ps, k)
+            else
+                kernel(o1, xin, yout, ps, k)
+                Base.invokelatest(plain, o2, xin, yout, ps, k)
+            end
+            kernel(o3, x64, y64, ps64, k)
         end
         r(a, b) = norm(Float64.(vec(a)) - Float64.(vec(b))) / norm(Float64.(vec(b)))
-        println(DIAG, " kernel ", j, " outT=", outT,
-            " rel(rgf vs 64)=", r(o1, o3), " rel(plain vs 64)=", r(o2, o3),
+        println(DIAG, " [", label, "] kernel ", j, " CPU=", Sys.CPU_NAME,
+            " cpu_target=", unsafe_string(Base.JLOptions().cpu_target),
+            " outT=", outT, " rel(rgf vs 64)=", r(o1, o3), " rel(plain vs 64)=", r(o2, o3),
             " rel(rgf vs plain)=", r(o1, o2))
     end
     nothing
