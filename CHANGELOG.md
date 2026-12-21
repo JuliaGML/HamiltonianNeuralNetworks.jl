@@ -6,6 +6,16 @@ This package is pre-1.0, so every minor release is potentially breaking in the s
 [SemVer](https://semver.org) for `0.x` versions.
 
 
+## [Unreleased]
+
+### Internal
+
+* **ExplicitImports runs in its own quality test file.** The ExplicitImports checks move out of
+  `test/quality/aqua.jl` into `test/quality/explicit_imports.jl`, running every check through a
+  single `test_explicit_imports` call with the non-public dependency ignore lists passed directly
+  to it.
+
+
 ## [0.3.0] — 2026-12-20
 
 ### Breaking Changes
