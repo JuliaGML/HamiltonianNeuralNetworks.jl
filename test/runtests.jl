@@ -4,6 +4,7 @@ const GROUPS = isempty(ARGS) ? ["core", "slow"] : ARGS
 
 if "core" in GROUPS
     @safetestset "Aqua's package-level checks" include("quality/aqua.jl")
+    @safetestset "ExplicitImports" include("quality/explicit_imports.jl")
     @safetestset "Hamiltonian Neural Network" include("architectures/hamiltonian_neural_network_tests.jl")
     @safetestset "Generalized Hamiltonian Neural Network" include("architectures/generalized_hamiltonian_neural_network_tests.jl")
     @safetestset "Forced generalized Hamiltonian Neural Network" include("architectures/forced_generalized_hamiltonian_neural_network_tests.jl")
