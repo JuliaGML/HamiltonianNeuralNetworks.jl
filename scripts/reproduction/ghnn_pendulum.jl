@@ -200,8 +200,8 @@ function generate_pendulum_dataset(n_runs::Int;
         for id in ids
             tr = trajs[id]
             idxs = 1:stride:length(tr.t)
-            qs_h = tr.q[idxs]
-            ps_h = tr.p[idxs]
+            qs_h = @view tr.q[idxs]
+            ps_h = @view tr.p[idxs]
             n_pairs = length(qs_h) - 1
             until = n_pairs
             for k in 1:(n_pairs - 1)
@@ -324,8 +324,8 @@ end
 function forward_matrix(pviews::Vector{LayerView{T}}, X::AbstractMatrix{T}) where {T}
     B = size(X, 2)
     w = size(pviews[1].W1, 1)
-    q = copy(X[1:1, :])
-    p = copy(X[2:2, :])
+    q = X[1:1, :]
+    p = X[2:2, :]
     z1 = Matrix{T}(undef, w, B)
     s1 = Matrix{T}(undef, w, B)
     h1 = Matrix{T}(undef, w, B)
@@ -375,10 +375,11 @@ end
 function eval_mse(
         pviews::Vector{LayerView{T}}, X::Matrix{T}, Y::Matrix{T}) where {T}
     pred = forward_matrix(pviews, X)
-    return sum(abs2, pred .- Y) / T(length(Y))
+    pred .-= Y
+    return sum(abs2, pred) / T(length(Y))
 end
 
-# Zero-allocation forward and analytical reverse pass for unnormalized MSE loss.
+# Zero-allocation forward and analytical reverse pass for MSE loss.
 function mse_loss_and_grad!(
         gviews::Vector{LayerView{T}}, pviews::Vector{LayerView{T}},
         caches::Vector{LayerGradCache{T}},
@@ -514,6 +515,21 @@ function mse_loss_and_grad!(
     return loss
 end
 
+@inline function adam_update_array!(
+        P::AbstractArray{T}, G::AbstractArray{T},
+        M::AbstractArray{T}, V::AbstractArray{T},
+        step_size::T, inv_sqrt_bc2::T, β1::T, β2::T, ϵ::T) where {T}
+    @inbounds @simd for i in eachindex(P)
+        g = G[i]
+        m = β1 * M[i] + (one(T) - β1) * g
+        v = β2 * V[i] + (one(T) - β2) * g * g
+        M[i] = m
+        V[i] = v
+        P[i] -= step_size * m / (sqrt(v) * inv_sqrt_bc2 + ϵ)
+    end
+    return nothing
+end
+
 function adam_step!(pviews::Vector{LayerView{T}}, gviews::Vector{LayerView{T}},
         mviews::Vector{LayerView{T}}, vviews::Vector{LayerView{T}},
         step::Int, lr::T, β1::T, β2::T, ϵ::T) where {T}
@@ -523,20 +539,11 @@ function adam_step!(pviews::Vector{LayerView{T}}, gviews::Vector{LayerView{T}},
     inv_sqrt_bc2 = inv(sqrt(bc2))
     @inbounds for k in eachindex(pviews)
         pv, gv, mv, vv = pviews[k], gviews[k], mviews[k], vviews[k]
-        for (P, G, M, V) in ((pv.W1, gv.W1, mv.W1, vv.W1),
-            (pv.b1, gv.b1, mv.b1, vv.b1),
-            (pv.W2, gv.W2, mv.W2, vv.W2),
-            (pv.b2, gv.b2, mv.b2, vv.b2),
-            (pv.W3, gv.W3, mv.W3, vv.W3))
-            @simd for i in eachindex(P)
-                g = G[i]
-                m = β1 * M[i] + (one(T) - β1) * g
-                v = β2 * V[i] + (one(T) - β2) * g * g
-                M[i] = m
-                V[i] = v
-                P[i] -= step_size * m / (sqrt(v) * inv_sqrt_bc2 + ϵ)
-            end
-        end
+        adam_update_array!(pv.W1, gv.W1, mv.W1, vv.W1, step_size, inv_sqrt_bc2, β1, β2, ϵ)
+        adam_update_array!(pv.b1, gv.b1, mv.b1, vv.b1, step_size, inv_sqrt_bc2, β1, β2, ϵ)
+        adam_update_array!(pv.W2, gv.W2, mv.W2, vv.W2, step_size, inv_sqrt_bc2, β1, β2, ϵ)
+        adam_update_array!(pv.b2, gv.b2, mv.b2, vv.b2, step_size, inv_sqrt_bc2, β1, β2, ϵ)
+        adam_update_array!(pv.W3, gv.W3, mv.W3, vv.W3, step_size, inv_sqrt_bc2, β1, β2, ϵ)
     end
     return nothing
 end
