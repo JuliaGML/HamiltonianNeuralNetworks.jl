@@ -112,29 +112,32 @@ const THESIS_PARAMETER_COUNT_CASES = let
     )
 end
 
-const THESIS_PARAMETER_COUNT_CHAINS = map(THESIS_PARAMETER_COUNT_CASES) do case
-    arch = GeneralizedHamiltonianArchitecture(
-        case.dim; width = case.width, nhidden = case.nhidden,
-        n_integrators = case.n_integrators, parameters = case.parameters)
-    (case = case, chain = Chain(arch))
-end
-
-@testset "the parameter counts of the thesis ($T)" for T in REAL_ELTYPES
-    for (; case, chain) in THESIS_PARAMETER_COUNT_CHAINS
-        nn = NeuralNetwork(chain, T)
+@testset "the parameter counts of the thesis" begin
+    chains = map(THESIS_PARAMETER_COUNT_CASES) do case
         formula = 2 * case.n_integrators *
                   ((case.dim ÷ 2 + case.n_params + 1) * case.width +
                    case.nhidden * case.width * (case.width + 1) + case.width)
         @test case.expected == formula
-        @test parameterlength(nn) == case.expected
+        arch = GeneralizedHamiltonianArchitecture(
+            case.dim; width = case.width, nhidden = case.nhidden,
+            n_integrators = case.n_integrators, parameters = case.parameters)
+        (case = case, arch = arch, chain = Chain(arch))
+    end
 
-        leaf_count = Ref(0)
-        foreach_parameter(params(nn)) do leaf
-            @test leaf isa AbstractArray
-            @test eltype(leaf) === T
-            leaf_count[] += length(leaf)
+    @testset "$T" for T in REAL_ELTYPES
+        for (; case, arch, chain) in chains
+            nn = NeuralNetwork(arch, chain, T)
+            @test nn.architecture === arch
+            @test parameterlength(nn) == case.expected
+
+            leaf_count = Ref(0)
+            foreach_parameter(params(nn)) do leaf
+                @test leaf isa AbstractArray
+                @test eltype(leaf) === T
+                leaf_count[] += length(leaf)
+            end
+            @test leaf_count[] == case.expected
         end
-        @test leaf_count[] == case.expected
     end
 end
 
