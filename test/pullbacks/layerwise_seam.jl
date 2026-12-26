@@ -86,19 +86,21 @@ end
 end
 
 # A stacked batch is a `2d × 1 × k` tensor, and a `(q, p)` batch a pair of `d × 1 × k` ones. A matrix
-# of samples, or a tensor whose middle size is not one, passes the call signature in either form, and
-# the pullback refuses it by naming the forms it takes and the form it got.
+# of samples, a tensor whose middle size is not one, or a mixed stacked-and-`(q, p)` batch is refused
+# by naming the forms it takes and the form it got.
 @testset "a matrix batch or a middle size other than one is an ArgumentError" begin
     nn = NeuralNetwork(architecture(2), Float64)
     tensor, matrix, wide = rand(4, 1, 3), rand(4, 3), rand(4, 2, 3)
     matrix_pair = (q = rand(2, 3), p = rand(2, 3))
     wide_pair = (q = rand(2, 2, 3), p = rand(2, 2, 3))
     half_wide_pair = (q = rand(2, 1, 3), p = rand(2, 2, 3))
+    pair = (q = rand(2, 1, 3), p = rand(2, 1, 3))
+    batch_error = r"^ArgumentError: the batch of `SymbolicPullback"
     for (x, y) in ((matrix, matrix), (tensor, matrix), (matrix, tensor),
         (matrix_pair, matrix_pair), (wide, wide), (tensor, wide), (wide_pair, wide_pair),
-        (half_wide_pair, half_wide_pair))
+        (half_wide_pair, half_wide_pair), (tensor, pair), (pair, tensor))
         batch = (x, y, SAMPLE_PARAMETERS)
-        @test_throws ArgumentError TWO_INTEGRATORS(params(nn), nn.model, batch)
+        @test_throws batch_error TWO_INTEGRATORS(params(nn), nn.model, batch)
         message = try
             TWO_INTEGRATORS(params(nn), nn.model, batch)
         catch error

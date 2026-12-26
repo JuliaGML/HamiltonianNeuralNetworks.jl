@@ -1,11 +1,20 @@
-"""
+@doc raw"""
     HNNLoss <: NetworkLoss
 
 The loss for a Hamiltonian neural network.
 
+Given phase-space `input` and target vector field `output` ``(\dot{q}, \dot{p})``, it evaluates
+the relative residual norm
+
+```math
+\mathcal{L}_\mathrm{HNN} = \frac{\|X_H(\mathrm{input}; \theta) - \mathrm{output}\|_2}{\|\mathrm{output}\|_2},
+```
+
+i.e., `norm(loss.hvf(input, ps) - output) / norm(output)`.
+
 # Constructor
 
-This can be called with a `NeuralNetwork`, built with a [`HamiltonianArchitecture`](@ref), as the only input arguemtn, i.e.:
+This can be called with a `NeuralNetwork`, built with a [`HamiltonianArchitecture`](@ref), as the only input argument, i.e.:
 ```julia
 HNNLoss(nn)
 ```

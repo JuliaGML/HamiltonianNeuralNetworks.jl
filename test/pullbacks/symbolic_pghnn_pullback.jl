@@ -290,8 +290,9 @@ end
     end
 end
 
-# The forced pullback takes the batch forms the layerwise one takes: a matrix of samples, or a tensor
-# whose middle size is not one, is refused by naming the forms it takes and the form it got.
+# The forced pullback takes the batch forms the layerwise one takes: a matrix of samples, a tensor
+# whose middle size is not one, or a mixed stacked-and-`(q, p)` batch is refused by naming the forms
+# it takes and the form it got.
 @testset "the forced pullback refuses a matrix batch or a middle size other than one" begin
     architecture = ForcedGeneralizedHamiltonianArchitecture(2;
         width = 2, nhidden = 1, parameters = SYSTEM_PARAMETERS)
@@ -302,11 +303,13 @@ end
     matrix_pair = (q = rand(1, 3), p = rand(1, 3))
     wide_pair = (q = rand(1, 2, 3), p = rand(1, 2, 3))
     half_wide_pair = (q = rand(1, 1, 3), p = rand(1, 2, 3))
+    pair = (q = rand(1, 1, 3), p = rand(1, 1, 3))
+    batch_error = r"^ArgumentError: the batch of `SymbolicPullback"
     for (x, y) in ((matrix, matrix), (tensor, matrix), (matrix, tensor),
         (matrix_pair, matrix_pair), (wide, wide), (tensor, wide), (wide_pair, wide_pair),
-        (half_wide_pair, half_wide_pair))
+        (half_wide_pair, half_wide_pair), (tensor, pair), (pair, tensor))
         batch = (x, y, μs)
-        @test_throws ArgumentError pullback(params(nn), nn.model, batch)
+        @test_throws batch_error pullback(params(nn), nn.model, batch)
         message = try
             pullback(params(nn), nn.model, batch)
         catch error
