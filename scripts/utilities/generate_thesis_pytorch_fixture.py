@@ -1,16 +1,17 @@
 """Generate the PyTorch forward-pass reference fixture for GeneralizedHamiltonianArchitecture.
 
-Loads the PyTorch symplectic-Euler Hamiltonian modules from the thesis reference repositories
-(AELITTEN/GHNN and AELITTEN/PGHNN) and the published pendulum weights (AELITTEN/NeuralNets_GHNN),
-evaluates all three benchmark models in Float64, and writes their weights, test inputs, and
-reference outputs to a TOML fixture consumed by Julia tests.
+Loads the PyTorch symplectic-Euler Hamiltonian modules from the reference repositories of
+Philipp Horn (2026), Structure-Preserving Neural Networks for Hamiltonian Systems
+(AELITTEN/GHNN and AELITTEN/PGHNN), and the published pendulum weights
+(AELITTEN/NeuralNets_GHNN), evaluates all three benchmark models in Float64, and writes their
+weights, test inputs, and reference outputs to a TOML fixture consumed by Julia tests.
 
 Usage:
     python scripts/utilities/generate_thesis_pytorch_fixture.py \\
         --ghnn-repo /path/to/GHNN \\
         --pghnn-repo /path/to/PGHNN \\
         --nn1-json /path/to/m025T_pendulum/GHNN/nn_1/nn.json \\
-        --neuralnets-commit 7669c77f6f \\
+        --neuralnets-commit 7669c77f6f45b6f09c55be11345e2d49cc7261c2 \\
         --output test/fixtures/thesis_pytorch_forward_pass.toml
 """
 
@@ -514,14 +515,14 @@ def render_toml(
         "",
         "[metadata]",
         'generator = "scripts/utilities/generate_thesis_pytorch_fixture.py"',
-        f'pytorch_version = "{torch.__version__}"',
+        f"pytorch_version = {json.dumps(str(torch.__version__))}",
         'dtype = "float64"',
         'ghnn_repo = "AELITTEN/GHNN"',
-        f'ghnn_commit = "{ghnn_commit}"',
+        f"ghnn_commit = {json.dumps(ghnn_commit)}",
         'pghnn_repo = "AELITTEN/PGHNN"',
-        f'pghnn_commit = "{pghnn_commit}"',
+        f"pghnn_commit = {json.dumps(pghnn_commit)}",
         'neuralnets_repo = "AELITTEN/NeuralNets_GHNN"',
-        f'neuralnets_commit = "{neuralnets_commit}"',
+        f"neuralnets_commit = {json.dumps(neuralnets_commit)}",
         'neuralnets_model_path = "m025T_pendulum/GHNN/nn_1/nn.json"',
         "",
     ]
@@ -534,7 +535,7 @@ def render_toml(
         lines.append(f"nhidden = {model.nhidden}")
         lines.append(f"n_integrators = {model.n_integrators}")
         lines.append(f"n_parameters = {model.n_parameters}")
-        lines.append(f'activation = "{model.activation}"')
+        lines.append(f"activation = {json.dumps(model.activation)}")
         if model.seed is not None:
             lines.append(f"seed = {model.seed}")
         lines.append(f"inputs = {format_matrix(model.inputs)}")

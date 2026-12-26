@@ -10,7 +10,7 @@ ghnn_commit = "ce087dfa250918ed6cbc2dbf179a6e87d0365819"
 pghnn_repo = "AELITTEN/PGHNN"
 pghnn_commit = "729c5bff695e581734d7baa8228a97c67bbcf295"
 neuralnets_repo = "AELITTEN/NeuralNets_GHNN"
-neuralnets_commit = "7669c77f6f"
+neuralnets_commit = "7669c77f6f45b6f09c55be11345e2d49cc7261c2"
 neuralnets_model_path = "m025T_pendulum/GHNN/nn_1/nn.json"
 
 [ghnn_pendulum_nn1]

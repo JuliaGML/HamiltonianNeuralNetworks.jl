@@ -1,6 +1,7 @@
-# Forward-pass agreement between `GeneralizedHamiltonianArchitecture` and the thesis PyTorch
-# implementations (`AELITTEN/GHNN` and `AELITTEN/PGHNN`) on the published pendulum GHNN (`nn_1`
-# from `AELITTEN/NeuralNets_GHNN`) and two seeded PGHNN architectures (`5x2x25` and `10x1x50`).
+# Forward-pass agreement between `GeneralizedHamiltonianArchitecture` and the PyTorch
+# implementations of Horn (2026), *Structure-Preserving Neural Networks for Hamiltonian Systems*
+# (`AELITTEN/GHNN` and `AELITTEN/PGHNN`) on the published pendulum GHNN (`nn_1` from
+# `AELITTEN/NeuralNets_GHNN`) and two seeded PGHNN architectures (`5x2x25` and `10x1x50`).
 
 using HamiltonianNeuralNetworks
 using GeometricBase: NullParameters
@@ -67,22 +68,24 @@ function load_fixture_weights!(nn, model_data, ::Type{T}) where {T}
     return nothing
 end
 
-# Assert that every array leaf in `params(nn)` has element type `T` and that biases are non-zero.
+# Assert that every array leaf in `params(nn)` has element type `T` and that every bias vector is
+# non-zero.
 function check_parameter_leaves(nn, ::Type{T}) where {T}
     ps = params(nn)
-    has_nonzero_bias = false
+    has_bias = false
     for step_key in keys(ps)
         step_ps = getproperty(ps, step_key)
         for layer_key in keys(step_ps)
             layer_ps = getproperty(step_ps, layer_key)
             @test eltype(layer_ps.W) === T
             if hasproperty(layer_ps, :b)
+                has_bias = true
                 @test eltype(layer_ps.b) === T
-                has_nonzero_bias |= any(!iszero, layer_ps.b)
+                @test any(!iszero, layer_ps.b)
             end
         end
     end
-    @test has_nonzero_bias
+    @test has_bias
     return nothing
 end
 
