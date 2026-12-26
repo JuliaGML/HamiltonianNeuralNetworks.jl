@@ -1,0 +1,1 @@
+- **Parameter counts of `GeneralizedHamiltonianArchitecture` are verified in `Float32` and `Float64` across all twelve configurations of Tables 4.2 and 7.1 of Horn (2026).** Both `parameterlength(nn)` and the allocated leaf arrays of `params(nn)` are checked against the thesis counts and the closed-form formula in each precision, together with the leaf element type `T`.
