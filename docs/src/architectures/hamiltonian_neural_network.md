@@ -14,10 +14,12 @@ where ``\mathcal{NN}:\mathbb{R}^{2d}\to\mathbb{R}`` is a neural network that app
 
 ## HNN Loss for Vector Field Data
 
-For the first loss, we assume that the given data describe the vector field of the HNN:
+For the first loss, we assume that the given data describe the vector field of the HNN.
+[`HamiltonianNeuralNetworks.HNNLoss`](@ref) divides the norm of the vector-field residual by the
+norm of the target vector field ``(\dot{q}, \dot{p})``:
 
 ```math
-\mathcal{L}_\mathrm{HNN} = \sqrt{\sum_{i=1}^d\left(\Big|\Big|\frac{\partial\mathcal{NN}}{\partial{}q_i} + \dot{p}_i \Big|\Big|_2^2 + \Big|\Big| \frac{\partial\mathcal{NN}}{\partial{}p_i} - \dot{q}_i\Big|\Big|_2^2\right)}
+\mathcal{L}_\mathrm{HNN} = \frac{\sqrt{\sum_{i=1}^d\left(\Big|\Big|\frac{\partial\mathcal{NN}}{\partial{}q_i} + \dot{p}_i \Big|\Big|_2^2 + \Big|\Big| \frac{\partial\mathcal{NN}}{\partial{}p_i} - \dot{q}_i\Big|\Big|_2^2\right)}}{\|(\dot{q}, \dot{p})\|_2}
 ```
 
 ## HNN Loss for Phase Space Data

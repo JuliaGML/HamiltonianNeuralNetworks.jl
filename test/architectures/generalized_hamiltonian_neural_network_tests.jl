@@ -9,6 +9,7 @@ using HamiltonianNeuralNetworks: SymbolicKineticEnergy, SymbolicPotentialEnergy,
 using GeometricMachineLearning: Chain, NeuralNetwork, apply_parametric, ParametricLoss
 using GeometricBase: NullParameters
 using AbstractNeuralNetworks: OneInitializer, parameterlength, params
+using LinearAlgebra: I, norm
 using Test
 using Zygote
 import Random
@@ -289,4 +290,36 @@ end
         @test @inferred(plain(rand(4), plain_parameters)) isa Vector{Float64}
         @test @inferred(plain(rand(4, 3), plain_parameters)) isa Matrix{Float64}
     end
+end
+
+# A multi-integrator generalized Hamiltonian network composes symplectic-Euler steps, so the
+# Jacobian of its forward map preserves the canonical symplectic form: `J' * 𝕁 * J ≈ 𝕁`.
+@testset "the Jacobian of a multi-integrator GHNN is symplectic ($T)" for T in REAL_ELTYPES
+    dim = 4
+    d = dim ÷ 2
+    𝕀 = Matrix{T}(I, d, d)
+    𝕆 = zeros(T, d, d)
+    𝕁 = [𝕆 𝕀; -𝕀 𝕆]
+    x = T.(randn(dim))
+
+    # Unparameterized multi-integrator network.
+    nn = NeuralNetwork(
+        GeneralizedHamiltonianArchitecture(dim; width = 5, nhidden = 1, n_integrators = 2),
+        T)
+    J = only(Zygote.jacobian(z -> nn(z), x))
+    @test size(J) == (dim, dim)
+    @test eltype(J) === T
+    @test J' * 𝕁 * J ≈ 𝕁
+    @test norm(J - I) > sqrt(eps(T))
+
+    # Parameterized multi-integrator network.
+    μ = (m = 1.3, ω = 2.1)
+    nnμ = NeuralNetwork(
+        GeneralizedHamiltonianArchitecture(
+            dim; width = 5, nhidden = 1, n_integrators = 2, parameters = μ), T)
+    Jμ = only(Zygote.jacobian(z -> nnμ(z, μ), x))
+    @test size(Jμ) == (dim, dim)
+    @test eltype(Jμ) === T
+    @test Jμ' * 𝕁 * Jμ ≈ 𝕁
+    @test norm(Jμ - I) > sqrt(eps(T))
 end

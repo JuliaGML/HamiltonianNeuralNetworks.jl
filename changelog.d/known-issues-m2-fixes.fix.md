@@ -1,0 +1,2 @@
+- **Reject mixed `(Array, NamedTupleOfArrays)` parametric batches in `SymbolicPullback`.** Mixed batches throw `ArgumentError` instead of `MethodError` (K20).
+- **Document the relative target-norm denominator in `HNNLoss` and add multi-integrator GHNN symplecticity tests.** The `HNNLoss` docstring and manual page document the denominator (K24), and the test suite checks GHNN symplecticity across multiple integrators (K22).

@@ -201,6 +201,12 @@ const _ParametricBatch = Union{
     Tuple{<:NamedTupleOfArrays{<:Any, (:q, :p)}, <:NamedTupleOfArrays{<:Any, (:q, :p)},
         <:AbstractVector}}
 
+# A mixed batch with one stacked array and one `(q, p)` pair: refused with the same `ArgumentError`
+# as an invalid shape rather than falling through to a `MethodError`.
+const _MixedParametricBatch = Union{
+    Tuple{<:AbstractArray, <:NamedTupleOfArrays{<:Any, (:q, :p)}, <:AbstractVector},
+    Tuple{<:NamedTupleOfArrays{<:Any, (:q, :p)}, <:AbstractArray, <:AbstractVector}}
+
 # The batch as the generated code takes it: one column per sample. The state and the target are
 # stacked this way, `q` above `p`, as the data of a `ParametricDataLoader` are whenever they are not
 # already stacked.
@@ -239,12 +245,21 @@ _batch_summary(x) = summary(x)
 function _batch_summary(x::NamedTupleOfArrays{<:Any, (:q, :p)})
     "(q = $(summary(x.q)), p = $(summary(x.p)))"
 end
-function _check_batch_form(input, output)
-    _is_batch_tensor(input) && _is_batch_tensor(output) && return nothing
+function _throw_batch_form(input, output)
     throw(ArgumentError(
         "the batch of `SymbolicPullback(arch, ParametricLoss())` is an input and an output of " *
         "2d × 1 × k with k values of μ, or a (q, p) pair of d × 1 × k; it got an input " *
         "$(_batch_summary(input)) and an output $(_batch_summary(output))."))
+end
+function _check_batch_form(input, output)
+    _is_batch_tensor(input) && _is_batch_tensor(output) && return nothing
+    _throw_batch_form(input, output)
+end
+
+function (::SymbolicPullback{
+        <:ParametricLoss, <:Union{_LayerwiseParameterGradient, _PGHNNParameterGradient}})(
+        ::NetworkParameters, _, (input, output, _)::_MixedParametricBatch)
+    _throw_batch_form(input, output)
 end
 
 # The cotangent of the loss at the output: the residual of each half, scaled by that half's inverse
