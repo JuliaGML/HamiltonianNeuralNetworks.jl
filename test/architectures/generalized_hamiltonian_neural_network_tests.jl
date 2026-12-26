@@ -63,10 +63,10 @@ end
     @test isapprox(output, T.(GHNN_OUTPUT_WITH_PARAMETERS); rtol = 100 * eps(T))
 end
 
-# The parameter counts of the thesis (Table 4.2, eq. 4.11 and Table 7.1). The mapping between its
-# networks and this architecture: one Hamiltonian per integrator, with separate kinetic and
-# potential energy networks; the thesis counts the first dense layer among the hidden layers, so
-# `nhidden` is one less than its number; the output layer is `Linear(width, 1; use_bias = false)`;
+# The parameter counts of Horn's (2026) thesis (Table 4.2, eq. 4.11 and Table 7.1). The mapping
+# between its networks and this architecture: one Hamiltonian per integrator, with separate kinetic
+# and potential energy networks; the thesis counts the first dense layer among the hidden layers,
+# so `nhidden` is one less than its number; the output layer is `Linear(width, 1; use_bias = false)`;
 # and the parameters of the system have one entry for the pendulum, two for the double pendulum, and
 # one for the double pendulum with varying step size `h`.
 #
