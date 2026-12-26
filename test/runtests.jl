@@ -7,6 +7,7 @@ if "core" in GROUPS
     @safetestset "ExplicitImports" include("quality/explicit_imports.jl")
     @safetestset "Hamiltonian Neural Network" include("architectures/hamiltonian_neural_network_tests.jl")
     @safetestset "Generalized Hamiltonian Neural Network" include("architectures/generalized_hamiltonian_neural_network_tests.jl")
+    @safetestset "Thesis PyTorch forward-pass agreement" include("architectures/thesis_pytorch_forward_pass_tests.jl")
     @safetestset "Forced generalized Hamiltonian Neural Network" include("architectures/forced_generalized_hamiltonian_neural_network_tests.jl")
     @safetestset "Symplectic Euler loss" include("loss/training_method_losses.jl")
     @safetestset "SymbolicPullback of HNNLoss is the gradient of the batched loss" include("pullbacks/symbolic_hnn_pullback.jl")
