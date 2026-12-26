@@ -14,6 +14,7 @@ using Zygote
 import Random
 
 include("../helpers/eltypes.jl")
+include("../helpers/parameter_leaves.jl")
 
 Random.seed!(1234)
 
@@ -62,34 +63,79 @@ end
     @test isapprox(output, T.(GHNN_OUTPUT_WITH_PARAMETERS); rtol = 100 * eps(T))
 end
 
-# The parameter counts of the thesis (Table 4.2 and Table 7.1). The mapping between its
-# networks and this architecture: one Hamiltonian per integrator, one energy network each; the thesis
-# counts the first dense layer among the hidden layers, so `nhidden` is one less than its number; the
-# output layer is `Linear(width, 1; use_bias = false)`; and the parameters of the system have one
-# entry for the pendulum and two for the double pendulum.
-@testset "the parameter counts of the thesis" begin
+# The parameter counts of the thesis (Table 4.2, eq. 4.11 and Table 7.1). The mapping between its
+# networks and this architecture: one Hamiltonian per integrator, with separate kinetic and
+# potential energy networks; the thesis counts the first dense layer among the hidden layers, so
+# `nhidden` is one less than its number; the output layer is `Linear(width, 1; use_bias = false)`;
+# and the parameters of the system have one entry for the pendulum, two for the double pendulum, and
+# one for the double pendulum with varying step size `h`.
+#
+# Each `Chain` is precision-independent and built once per architecture so that `Float32` and
+# `Float64` share the symbolic differentiation while allocating separate parameter trees.
+const THESIS_PARAMETER_COUNT_CASES = let
     pendulum = (m = 1.0,)
     double_pendulum = (m = 1.0, ω = 2.0)
-    ghnn(dim, width, nhidden, n_integrators,
-        parameters = NullParameters()) = parameterlength(
-        NeuralNetwork(GeneralizedHamiltonianArchitecture(
-        dim; width, nhidden, n_integrators,
-        parameters)))
+    varying_h = (h = 0.01,)
+    (
+        # Table 4.2 — GHNN (5 Hamiltonians, 2 hidden layers of width 25): pendulum, double pendulum
+        # and 3-body problem (12-dimensional phase space).
+        (dim = 2, width = 25, nhidden = 1, n_integrators = 5,
+            parameters = NullParameters(), n_params = 0, expected = 7250),
+        (dim = 4, width = 25, nhidden = 1, n_integrators = 5,
+            parameters = NullParameters(), n_params = 0, expected = 7500),
+        (dim = 12, width = 25, nhidden = 1, n_integrators = 5,
+            parameters = NullParameters(), n_params = 0, expected = 8500),
+        # Table 4.2 — SympNet (10 Hamiltonians, 1 hidden layer of width 50): pendulum, double
+        # pendulum and 3-body problem.
+        (dim = 2, width = 50, nhidden = 0, n_integrators = 10,
+            parameters = NullParameters(), n_params = 0, expected = 3000),
+        (dim = 4, width = 50, nhidden = 0, n_integrators = 10,
+            parameters = NullParameters(), n_params = 0, expected = 4000),
+        (dim = 12, width = 50, nhidden = 0, n_integrators = 10,
+            parameters = NullParameters(), n_params = 0, expected = 8000),
+        # Table 7.1 — PGHNN (10 Hamiltonians, 1 hidden layer of width 50): pendulum, double
+        # pendulum and double pendulum with varying `h`.
+        (dim = 2, width = 50, nhidden = 0, n_integrators = 10,
+            parameters = pendulum, n_params = 1, expected = 4000),
+        (dim = 4, width = 50, nhidden = 0, n_integrators = 10,
+            parameters = double_pendulum, n_params = 2, expected = 6000),
+        (dim = 4, width = 50, nhidden = 0, n_integrators = 10,
+            parameters = varying_h, n_params = 1, expected = 5000),
+        # Table 7.1 — PGHNN (5 Hamiltonians, 2 hidden layers of width 25): pendulum, double
+        # pendulum and double pendulum with varying `h`.
+        (dim = 2, width = 25, nhidden = 1, n_integrators = 5,
+            parameters = pendulum, n_params = 1, expected = 7500),
+        (dim = 4, width = 25, nhidden = 1, n_integrators = 5,
+            parameters = double_pendulum, n_params = 2, expected = 8000),
+        (dim = 4, width = 25, nhidden = 1, n_integrators = 5,
+            parameters = varying_h, n_params = 1, expected = 7750)
+    )
+end
 
-    # 5 Hamiltonians, 2 hidden layers of width 25: the pendulum, the double pendulum and the 3-body
-    # problem, whose phase space has 12 dimensions.
-    @test ghnn(2, 25, 1, 5) == 7250
-    @test ghnn(4, 25, 1, 5) == 7500
-    @test ghnn(12, 25, 1, 5) == 8500
+const THESIS_PARAMETER_COUNT_CHAINS = map(THESIS_PARAMETER_COUNT_CASES) do case
+    arch = GeneralizedHamiltonianArchitecture(
+        case.dim; width = case.width, nhidden = case.nhidden,
+        n_integrators = case.n_integrators, parameters = case.parameters)
+    (case = case, chain = Chain(arch))
+end
 
-    # 10 Hamiltonians, 1 hidden layer of width 50: the pendulum and the double pendulum, whose
-    # numbers fix one and two entries of μ.
-    @test ghnn(2, 50, 0, 10, pendulum) == 4000
-    @test ghnn(4, 50, 0, 10, double_pendulum) == 6000
+@testset "the parameter counts of the thesis ($T)" for T in REAL_ELTYPES
+    for (; case, chain) in THESIS_PARAMETER_COUNT_CHAINS
+        nn = NeuralNetwork(chain, T)
+        formula = 2 * case.n_integrators *
+                  ((case.dim ÷ 2 + case.n_params + 1) * case.width +
+                   case.nhidden * case.width * (case.width + 1) + case.width)
+        @test case.expected == formula
+        @test parameterlength(nn) == case.expected
 
-    # 5 Hamiltonians, 2 hidden layers of width 25, which check the same two values of `|μ|`.
-    @test ghnn(2, 25, 1, 5, pendulum) == 7500
-    @test ghnn(4, 25, 1, 5, double_pendulum) == 8000
+        leaf_count = Ref(0)
+        foreach_parameter(params(nn)) do leaf
+            @test leaf isa AbstractArray
+            @test eltype(leaf) === T
+            leaf_count[] += length(leaf)
+        end
+        @test leaf_count[] == case.expected
+    end
 end
 
 @testset "the constructor refuses what it cannot build" begin
