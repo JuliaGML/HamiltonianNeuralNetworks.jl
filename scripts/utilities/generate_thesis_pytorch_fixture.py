@@ -158,6 +158,8 @@ def parse_args(argv: list[str] | None = None) -> GeneratorConfig:
 def git_head_sha(repo: Path) -> str:
     """Return the full HEAD commit SHA of a local git checkout."""
     env = dict(os.environ)
+    for var in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR"):
+        env.pop(var, None)
     env["GIT_CONFIG_GLOBAL"] = os.devnull
     env["GIT_CONFIG_NOSYSTEM"] = "1"
     completed = subprocess.run(
