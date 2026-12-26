@@ -1,4 +1,6 @@
-# Reproduce the mathematical pendulum GHNN experiment of Horn (2026) §4.5.1 (Fig. 4.7;
+# Reproduce the mathematical pendulum GHNN experiment of Philipp Horn,
+# "Structure-Preserving Neural Networks for Hamiltonian Systems", PhD dissertation
+# (Proefschrift), Technische Universiteit Eindhoven, 2026, §4.5.1 (Fig. 4.7;
 # `AELITTEN/NeuralNets_GHNN` `7669c77f6f`).
 #
 # System: H(q, p) = p^2 / 2 - cos(q), 500 trajectories with q0 ~ Uniform(-0.95*pi, 0.95*pi)
@@ -28,7 +30,7 @@
 
 using HamiltonianNeuralNetworks: GeneralizedHamiltonianArchitecture
 using GeometricMachineLearning: CPU, NeuralNetwork, parameterlength
-using CairoMakie: Axis, Figure, axislegend, band!, hlines!, lines!, save
+using CairoMakie: Axis, Figure, Legend, band!, lines!, rangebars!, save, scatter!, xlims!
 using LaTeXStrings: @L_str
 using LinearAlgebra: BLAS, mul!
 using Printf: @printf
@@ -169,7 +171,7 @@ function wrapped_angle_absdiff(q_ref::Real, q_pred::Real)
     return π - abs(d - π)
 end
 
-# Generate `n_runs` trajectories, split 80/10/10, and cut training/validation/test pairs at
+# Generate `n_runs` trajectories, split 80/10/10, and cut training/validation pairs at
 # the first q = 0 crossing (0.25 T).
 function generate_pendulum_dataset(n_runs::Int;
         seed::Int = DATA_SEED, dt::Float64 = DT_INTEGRATION, h::Float64 = STEP_SIZE)
@@ -223,9 +225,8 @@ function generate_pendulum_dataset(n_runs::Int;
 
     X_tr, Y_tr = extract_pairs(train_ids)
     X_val, Y_val = extract_pairs(val_ids)
-    X_te, Y_te = extract_pairs(test_ids)
     return (trajs = trajs, train_ids = train_ids, val_ids = val_ids, test_ids = test_ids,
-        X_tr = X_tr, Y_tr = Y_tr, X_val = X_val, Y_val = Y_val, X_te = X_te, Y_te = Y_te)
+        X_tr = X_tr, Y_tr = Y_tr, X_val = X_val, Y_val = Y_val)
 end
 
 # Compute `pos_scaling` and `mom_scaling` as powers of 10 from the training means, matching
@@ -714,14 +715,18 @@ function write_summary(runs_dir::AbstractString, results, stats)
         println(io, "q10_mae_T = ", stats.q10_T)
         println(io, "median_mae_T = ", stats.median_T)
         println(io, "q90_mae_T = ", stats.q90_T)
+        println(io, "mean_peak_mae = ", stats.mean_peak)
+        println(io, "q10_peak_mae = ", stats.q10_peak)
+        println(io, "median_peak_mae = ", stats.median_peak)
+        println(io, "q90_peak_mae = ", stats.q90_peak)
         println(io, "thesis_q10_T = ", THESIS_MAE_Q10)
         println(io, "thesis_median_T = ", THESIS_MAE_MEDIAN)
         println(io, "thesis_mean_T = ", THESIS_MAE_MEAN)
         println(io, "thesis_q90_T = ", THESIS_MAE_Q90)
-        println(io, "seed\tbest_epoch\tbest_val_mse\tmae_T")
+        println(io, "seed\tbest_epoch\tbest_val_mse\tmae_T\tpeak_mae")
         for r in results
-            @printf(io, "%d\t%d\t%.6e\t%.6e\n",
-                r.seed, r.best_epoch, Float64(r.best_val), r.mae_T)
+            @printf(io, "%d\t%d\t%.6e\t%.6e\t%.6e\n",
+                r.seed, r.best_epoch, Float64(r.best_val), r.mae_T, r.peak_mae)
         end
     end
     return summary_path
@@ -752,12 +757,13 @@ function plot_mae_curves(results_dir::AbstractString, grid::Vector{Float64},
         label = "Julia GHNN 10–90 %")
     lines!(ax, ts, mean_curve; color = :steelblue, linewidth = 2,
         label = "Julia GHNN mean")
-    band!(ax, [ts[1], ts[end]], [THESIS_MAE_Q10, THESIS_MAE_Q10],
-        [THESIS_MAE_Q90, THESIS_MAE_Q90];
-        color = (:darkorange, 0.18), label = "Thesis 10–90 % at t = T")
-    hlines!(ax, [THESIS_MAE_MEAN]; color = :darkorange, linestyle = :dash,
+    rangebars!(ax, [1.0], [THESIS_MAE_Q10], [THESIS_MAE_Q90];
+        color = :darkorange, linewidth = 3, whiskerwidth = 12,
+        label = "Thesis 10–90 % at t = T")
+    scatter!(ax, [1.0], [THESIS_MAE_MEAN]; color = :darkorange, markersize = 10,
         label = "Thesis mean at t = T")
-    axislegend(ax; position = :rb)
+    xlims!(ax, 0.0, 1.05)
+    Legend(fig[1, 2], ax)
 
     figure_path = joinpath(results_dir, "ghnn_pendulum_mae.png")
     save(figure_path, fig)
@@ -811,34 +817,42 @@ function main(args::AbstractVector{<:AbstractString})
     grid = Vector{Float64}()
     mae_matrix = Matrix{Float64}(undef, 101, N_SEEDS)
     results = Vector{NamedTuple{
-        (:seed, :best_epoch, :best_val, :mae_T),
-        Tuple{Int, Int, T, Float64}}}(undef, N_SEEDS)
+        (:seed, :best_epoch, :best_val, :mae_T, :peak_mae),
+        Tuple{Int, Int, T, Float64, Float64}}}(undef, N_SEEDS)
     for s in 1:N_SEEDS
         grid, mae_curve = evaluate_test_mae(
             nns[s], ds, scalings.pos_scaling, scalings.mom_scaling)
         mae_matrix[:, s] = mae_curve
         results[s] = (seed = s, best_epoch = train_infos[s].best_epoch,
-            best_val = train_infos[s].best_val, mae_T = mae_curve[end])
+            best_val = train_infos[s].best_val, mae_T = mae_curve[end],
+            peak_mae = maximum(mae_curve))
     end
 
     maes_T = [r.mae_T for r in results]
+    peaks = [r.peak_mae for r in results]
     stats = (mean_T = sum(maes_T) / length(maes_T),
         q10_T = quantile_linear(maes_T, 0.1),
         median_T = quantile_linear(maes_T, 0.5),
-        q90_T = quantile_linear(maes_T, 0.9))
+        q90_T = quantile_linear(maes_T, 0.9),
+        mean_peak = sum(peaks) / length(peaks),
+        q10_peak = quantile_linear(peaks, 0.1),
+        median_peak = quantile_linear(peaks, 0.5),
+        q90_peak = quantile_linear(peaks, 0.9))
 
     @printf("GHNN pendulum (%d trajectories, %d seeds, %d epochs; ",
         N_TRAJECTORIES, N_SEEDS, N_EPOCHS)
     @printf("pos_scaling=%.3g, mom_scaling=%.3g)\n",
         scalings.pos_scaling, scalings.mom_scaling)
     for r in results
-        @printf("  seed %2d: best_epoch=%4d  best_val_mse=%.3e  MAE(t=T)=%.6f\n",
-            r.seed, r.best_epoch, Float64(r.best_val), r.mae_T)
+        @printf("  seed %2d: best_epoch=%4d  best_val_mse=%.3e  MAE(t=T)=%.6f  peak_MAE=%.6f\n",
+            r.seed, r.best_epoch, Float64(r.best_val), r.mae_T, r.peak_mae)
     end
     @printf("Summary at t=T: mean=%.6f  q10=%.6f  median=%.6f  q90=%.6f",
         stats.mean_T, stats.q10_T, stats.median_T, stats.q90_T)
     @printf("  (thesis 10-90%%: [%.6f, %.6f])\n",
         THESIS_MAE_Q10, THESIS_MAE_Q90)
+    @printf("Summary peak MAE: mean=%.6f  q10=%.6f  median=%.6f  q90=%.6f\n",
+        stats.mean_peak, stats.q10_peak, stats.median_peak, stats.q90_peak)
 
     summary_path = write_summary(dirs.runs_dir, results, stats)
     figure_path = plot_mae_curves(dirs.results_dir, grid, mae_matrix)
