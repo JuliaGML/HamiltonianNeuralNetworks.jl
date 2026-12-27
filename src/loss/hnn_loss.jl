@@ -16,7 +16,7 @@ i.e., `norm(loss.hvf(input, ps) - output) / norm(output)`.
 
 ```julia
 HNNLoss(arch::HamiltonianArchitecture)
-NetworkLoss(arch::HamiltonianArchitecture) # equivalent to the above
+AbstractNeuralNetworks.NetworkLoss(arch::HamiltonianArchitecture) # equivalent to the above
 ```
 
 Constructs the Hamiltonian loss for a [`HamiltonianArchitecture`](@ref) `arch`.

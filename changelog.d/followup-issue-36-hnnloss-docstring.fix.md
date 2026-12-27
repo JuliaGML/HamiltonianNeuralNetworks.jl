@@ -1,1 +1,1 @@
-- **Correct the `HNNLoss` docstring constructor signatures.** The `HNNLoss` docstring documents `HNNLoss(arch::HamiltonianArchitecture)` and `NetworkLoss(arch::HamiltonianArchitecture)` instead of passing a `NeuralNetwork` to `HNNLoss`.
+- **Correct the `HNNLoss` docstring constructor signatures.** The `HNNLoss` docstring documents `HNNLoss(arch::HamiltonianArchitecture)` and `AbstractNeuralNetworks.NetworkLoss(arch::HamiltonianArchitecture)` instead of passing a `NeuralNetwork` to `HNNLoss`.

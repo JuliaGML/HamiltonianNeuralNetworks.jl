@@ -1,7 +1,7 @@
 using HamiltonianNeuralNetworks
 using HamiltonianNeuralNetworks: HNNLoss, SymplecticEulerLoss
 using GeometricMachineLearning: CPU
-using AbstractNeuralNetworks: NeuralNetwork, params
+using AbstractNeuralNetworks: NetworkLoss, NeuralNetwork, params
 using NeuralNetworkParameters: NetworkParameters
 using Test
 import Random
@@ -33,4 +33,17 @@ import Random
         # the bare `NamedTuple` under the wrapper is not
         @test_throws MethodError loss(params(ps), input, output)
     end
+end
+
+@testset "NetworkLoss dispatches to HNNLoss for HamiltonianArchitecture" begin
+    Random.seed!(23)
+    arch = StandardHamiltonianArchitecture(2, 4, 1)
+    nn = NeuralNetwork(arch, CPU(), Float64)
+    ps = params(nn)
+    input, output = randn(2, 3), randn(2, 3)
+
+    loss = NetworkLoss(arch)
+    @test loss isa HNNLoss
+    @test loss(ps, input, output) == HNNLoss(arch)(ps, input, output)
+    @test loss(nn, input, output) == HNNLoss(arch)(nn, input, output)
 end
