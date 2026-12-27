@@ -14,11 +14,12 @@ i.e., `norm(loss.hvf(input, ps) - output) / norm(output)`.
 
 # Constructor
 
-This can be called with a `NeuralNetwork`, built with a [`HamiltonianArchitecture`](@ref), as the only input argument, i.e.:
 ```julia
-HNNLoss(nn)
+HNNLoss(arch::HamiltonianArchitecture)
+NetworkLoss(arch::HamiltonianArchitecture) # equivalent to the above
 ```
-where `nn` is a `NeuralNetwork`, that is built with a [`HamiltonianArchitecture`](@ref), gives the corresponding Hamiltonian loss.
+
+Constructs the Hamiltonian loss for a [`HamiltonianArchitecture`](@ref) `arch`.
 
 # Functor
 
