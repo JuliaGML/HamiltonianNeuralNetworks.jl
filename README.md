@@ -52,6 +52,29 @@ loss_history = train!(nn, TrainingOptimizer(nn.params; algorithm = Adam()), dl, 
 
 `loss_history` holds the loss of each epoch.
 
+### Visual comparison: HNN vs. unconstrained MLP on noisy pendulum data
+
+Training `StandardHamiltonianArchitecture` (`HNNLoss`) and an unconstrained MLP on the same
+noisy vector-field grid ($\sigma = 0.08$) of the nonlinear pendulum highlights the value of
+structural inductive bias. Even when the unconstrained MLP reaches a lower training MSE by
+fitting noise, its long-time rollout spirals outward with growing energy drift; the HNN learns a
+smooth scalar Hamiltonian $H_\theta(q, p)$ whose level sets stay closed and keep the true energy
+error periodically bounded:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://juliagni.github.io/GeometricFigures.jl/animations/hnn/hnn_pendulum_dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="https://juliagni.github.io/GeometricFigures.jl/animations/hnn/hnn_pendulum_light.webp">
+  <img alt="Hamiltonian Neural Network versus unconstrained MLP trained on noisy nonlinear pendulum vector-field data: the HNN learns closed Hamiltonian contours with bounded true energy error, whereas the MLP spirals outward." src="https://juliagni.github.io/GeometricFigures.jl/animations/hnn/hnn_pendulum_light.webp" width="100%">
+</picture>
+
+Reproduce this animation from the repository root (requiring `img2webp` on `PATH`, or pass
+`--keyframes-only` for static PNGs):
+
+```sh
+julia --startup-file=no --project=scripts -e 'using Pkg; Pkg.instantiate()'
+julia --startup-file=no --project=scripts scripts/readme_animations.jl --results-dir results
+```
+
 ## Documentation
 
 The [tutorial](https://juliagml.github.io/HamiltonianNeuralNetworks.jl/latest/tutorials/hamiltonian_neural_network/)
