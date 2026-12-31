@@ -8,11 +8,9 @@
 #   julia --project=scripts scripts/readme_animations.jl --results-dir results --keyframes-only
 
 using CairoMakie
-using GeometricIntegrators
-using GeometricMachineLearning: Adam, Batch, CPU, DataLoader, Dense, NeuralNetwork,
+using GeometricMachineLearning: Adam, Batch, CPU, DataLoader, NeuralNetwork,
                                 TrainingOptimizer, train!
 using HamiltonianNeuralNetworks
-using LinearAlgebra
 using Random
 
 const IMG2WEBP = something(Sys.which("img2webp"), "/opt/homebrew/bin/img2webp")
@@ -65,7 +63,7 @@ function parse_args(args)
             results_dir = args[i + 1]
             i += 2
         elseif startswith(args[i], "--results-dir=")
-            results_dir = split(args[i], "="; limit = 2)[2]
+            results_dir = String(split(args[i], "="; limit = 2)[2])
             i += 1
         elseif args[i] == "--keyframes-only"
             keyframes_only = true
@@ -211,9 +209,9 @@ function train_mlp_vf(X, Y; epochs = 800, lr = 8e-3, seed = 7)
             gk = gs[k]
             @. mk = β1 * mk + (1 - β1) * gk
             @. vk = β2 * vk + (1 - β2) * gk^2
-            m̂ = mk ./ (1 - β1^ep)
-            v̂ = vk ./ (1 - β2^ep)
-            @. pk -= lr * m̂ / (sqrt(v̂) + ϵ)
+            bc1 = 1 - β1^ep
+            bc2 = 1 - β2^ep
+            @. pk -= lr * (mk / bc1) / (sqrt(vk / bc2) + ϵ)
         end
     end
     return p, losses
@@ -223,7 +221,7 @@ function rk4_rollout(f, z0::Vector{Float64}, Δt::Float64, nsteps::Int)
     Z = zeros(2, nsteps + 1)
     Z[:, 1] .= z0
     for k in 1:nsteps
-        z = Z[:, k]
+        z = @view Z[:, k]
         k1 = f(z)
         k2 = f(z .+ 0.5 * Δt .* k1)
         k3 = f(z .+ 0.5 * Δt .* k2)
@@ -279,7 +277,7 @@ function compute_hnn_data()
         Z = zeros(2, nsteps + 1)
         Z[:, 1] .= z0
         for k in 1:nsteps
-            z = Z[:, k]
+            z = @view Z[:, k]
             zn = z .+ Δt .* f(z)
             for _ in 1:8
                 zn = z .+ Δt .* f(0.5 .* (z .+ zn))
@@ -302,11 +300,11 @@ function compute_hnn_data()
     qg = collect(range(-1.85, 1.85; length = 60))
     pg = collect(range(-1.85, 1.85; length = 60))
     H0_nn = only(nn([0.0, 0.0]))
-    H_grid = [only(nn([q, p])) - H0_nn for q in qg, p in pg]
+    H_grid = Float64[only(nn([q, p])) - H0_nn for q in qg, p in pg]
 
     return (;
         ts, Z_true, Z_hnn, Z_mlp, err_hnn, err_mlp,
-        hnn_loss = collect(Float64, hnn_loss),
+        hnn_loss = Vector{Float64}(hnn_loss),
         mlp_loss, qg, pg, H_grid, nepochs
     )
 end
