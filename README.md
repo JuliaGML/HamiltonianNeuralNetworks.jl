@@ -62,3 +62,7 @@ forced Hamiltonian neural networks of
 [Brantner and Tyranowski, arXiv:2608.19688](https://arxiv.org/abs/2608.19688). The
 [manual](https://juliagml.github.io/HamiltonianNeuralNetworks.jl/latest) describes the
 architectures and the losses.
+
+## Contributing
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for git-hook setup and checks.
