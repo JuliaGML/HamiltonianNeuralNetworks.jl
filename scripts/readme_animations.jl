@@ -8,12 +8,17 @@
 #   julia --project=scripts scripts/readme_animations.jl --results-dir results --keyframes-only
 
 using CairoMakie
+using GeometricIntegrators: ImplicitMidpoint, ODEProblem, integrate
 using GeometricMachineLearning: Adam, Batch, CPU, DataLoader, NeuralNetwork,
                                 TrainingOptimizer, train!
 using HamiltonianNeuralNetworks
 using Random
 
-const IMG2WEBP = something(Sys.which("img2webp"), "/opt/homebrew/bin/img2webp")
+function find_img2webp()
+    path = Sys.which("img2webp")
+    path !== nothing && return path
+    error("`img2webp` not found on PATH; install WebP tools or pass `--keyframes-only`.")
+end
 
 struct ThemeSpec
     name::String
@@ -59,8 +64,10 @@ function parse_args(args)
     keyframes_only = false
     i = 1
     while i <= length(args)
-        if args[i] == "--results-dir" && i < length(args)
-            results_dir = args[i + 1]
+        if args[i] == "--results-dir"
+            i < length(args) ||
+                error("Missing directory after --results-dir.")
+            results_dir = String(args[i + 1])
             i += 2
         elseif startswith(args[i], "--results-dir=")
             results_dir = String(split(args[i], "="; limit = 2)[2])
@@ -72,8 +79,8 @@ function parse_args(args)
             error("Unknown argument: $(args[i])")
         end
     end
-    results_dir === nothing &&
-        error("Pass --results-dir <dir> to specify the output directory.")
+    (results_dir === nothing || isempty(results_dir)) &&
+        error("Pass --results-dir <dir> with a non-empty output directory.")
     return (; results_dir, keyframes_only)
 end
 
@@ -137,6 +144,7 @@ function build_header!(
 end
 
 function encode_webp(frames::Vector{String}, outpath::String, fps::Int)
+    img2webp = find_img2webp()
     ms = round(Int, 1000 / fps)
     cmd_args = String["-loop", "0"]
     for (idx, f) in enumerate(frames)
@@ -144,7 +152,7 @@ function encode_webp(frames::Vector{String}, outpath::String, fps::Int)
         push!(cmd_args, "-d", string(d), "-mixed", "-q", "82", "-m", "4", f)
     end
     push!(cmd_args, "-o", outpath)
-    run(`$IMG2WEBP $cmd_args`)
+    run(`$img2webp $cmd_args`)
     return outpath
 end
 
@@ -177,7 +185,7 @@ function train_mlp_vf(X, Y; epochs = 800, lr = 8e-3, seed = 7)
     v = map(zero, p)
     β1, β2, ϵ = 0.9, 0.999, 1e-8
     N = size(X, 2)
-    losses = Float64[]
+    losses = Vector{Float64}(undef, epochs)
 
     for ep in 1:epochs
         Z1 = p.W1 * X .+ p.b1
@@ -187,7 +195,6 @@ function train_mlp_vf(X, Y; epochs = 800, lr = 8e-3, seed = 7)
         Yhat = p.W3 * A2 .+ p.b3
 
         E = Yhat .- Y
-        push!(losses, sum(abs2, E) / N)
 
         dY = (2.0 / N) .* E
         gW3 = dY * A2'
@@ -213,22 +220,17 @@ function train_mlp_vf(X, Y; epochs = 800, lr = 8e-3, seed = 7)
             bc2 = 1 - β2^ep
             @. pk -= lr * (mk / bc1) / (sqrt(vk / bc2) + ϵ)
         end
+
+        losses[ep] = sum(abs2, mlp_forward(p, X) .- Y) / N
     end
     return p, losses
 end
 
-function rk4_rollout(f, z0::Vector{Float64}, Δt::Float64, nsteps::Int)
-    Z = zeros(2, nsteps + 1)
-    Z[:, 1] .= z0
-    for k in 1:nsteps
-        z = @view Z[:, k]
-        k1 = f(z)
-        k2 = f(z .+ 0.5 * Δt .* k1)
-        k3 = f(z .+ 0.5 * Δt .* k2)
-        k4 = f(z .+ Δt .* k3)
-        Z[:, k + 1] .= z .+ (Δt / 6.0) .* (k1 .+ 2 .* k2 .+ 2 .* k3 .+ k4)
-    end
-    return Z
+function midpoint_rollout(f, z0::Vector{Float64}, Δt::Float64, nsteps::Int)
+    tspan = (0.0, nsteps * Δt)
+    vf!(v, t, z, params) = (v .= f(collect(z)))
+    sol = integrate(ODEProblem(vf!, tspan, Δt, z0), ImplicitMidpoint())
+    return Matrix{Float64}(parent(stack(sol.q)))
 end
 
 function compute_hnn_data()
@@ -242,53 +244,33 @@ function compute_hnn_data()
     Y_clean = reduce(hcat, vf_true.(pts))
     Y = Y_clean .+ 0.08 .* randn(rng, size(Y_clean))
 
-    # 1. Train StandardHamiltonianArchitecture with HNNLoss
+    # 1. Train StandardHamiltonianArchitecture with HNNLoss and track full-grid MSE per epoch
     arch = StandardHamiltonianArchitecture(2, 6, 2)
     nn = NeuralNetwork(arch, CPU(), Float64)
     dl = DataLoader(X, Y; suppress_info = true)
     opt = TrainingOptimizer(nn.params; algorithm = Adam(), linesearch = 5e-3)
+    loss = HNNLoss(arch)
+    batch = Batch(16)
     nepochs = 600
-    hnn_loss = train!(
-        nn, opt, dl, Batch(16), nepochs; loss = HNNLoss(arch), show_progress = false)
+    N = size(X, 2)
+    hnn_loss = Vector{Float64}(undef, nepochs)
+    for ep in 1:nepochs
+        train!(nn, opt, dl, batch, 1; loss = loss, show_progress = false)
+        hnn_loss[ep] = sum(abs2, loss.hvf(X, nn.params) .- Y) / N
+    end
 
     # 2. Train unconstrained MLP on the exact same noisy dataset
     mlp_p, mlp_loss = train_mlp_vf(X, Y; epochs = nepochs, lr = 8e-3, seed = 2026)
 
-    # Rollout from initial condition z₀ = [1.25, 0.0] over long horizon
+    # Rollout from initial condition z₀ = [1.25, 0.0] over long horizon with one integrator
     z₀ = [1.25, 0.0]
     Δt = 0.05
     nsteps = 600
     ts = collect(0:nsteps) .* Δt
 
-    # Exact pendulum trajectory
-    Z_true = rk4_rollout(vf_true, z₀, Δt, nsteps)
-
-    # Learned HNN vector field: J ∇H_θ(q, p) = (∂H_θ/∂p, -∂H_θ/∂q)
-    ε = 1e-6
-    function vf_hnn(z)
-        q, p = z[1], z[2]
-        dHdq = (only(nn([q + ε, p])) - only(nn([q - ε, p]))) / (2ε)
-        dHdp = (only(nn([q, p + ε])) - only(nn([q, p - ε]))) / (2ε)
-        return [dHdp, -dHdq]
-    end
-
-    # Symplectic midpoint rollout of learned HNN via fixed-point iteration
-    function midpoint_rollout(f, z0, Δt, nsteps)
-        Z = zeros(2, nsteps + 1)
-        Z[:, 1] .= z0
-        for k in 1:nsteps
-            z = @view Z[:, k]
-            zn = z .+ Δt .* f(z)
-            for _ in 1:8
-                zn = z .+ Δt .* f(0.5 .* (z .+ zn))
-            end
-            Z[:, k + 1] .= zn
-        end
-        return Z
-    end
-
-    Z_hnn = midpoint_rollout(vf_hnn, z₀, Δt, nsteps)
-    Z_mlp = rk4_rollout(z -> vec(mlp_forward(mlp_p, reshape(z, 2, 1))), z₀, Δt, nsteps)
+    Z_true = midpoint_rollout(vf_true, z₀, Δt, nsteps)
+    Z_hnn = midpoint_rollout(z -> loss.hvf(z, nn.params), z₀, Δt, nsteps)
+    Z_mlp = midpoint_rollout(z -> mlp_forward(mlp_p, z), z₀, Δt, nsteps)
 
     H0 = H_true(z₀[1], z₀[2])
     err_hnn = [max(abs(H_true(Z_hnn[1, k], Z_hnn[2, k]) - H0), 1e-6)
@@ -304,8 +286,7 @@ function compute_hnn_data()
 
     return (;
         ts, Z_true, Z_hnn, Z_mlp, err_hnn, err_mlp,
-        hnn_loss = Vector{Float64}(hnn_loss),
-        mlp_loss, qg, pg, H_grid, nepochs
+        hnn_loss, mlp_loss, qg, pg, H_grid, nepochs
     )
 end
 
@@ -431,7 +412,7 @@ function render_hnn(data, th::ThemeSpec, outdir::String; keyframes_only::Bool)
         right_col[2, 1];
         title = "Training Loss (Vector-Field MSE)",
         xlabel = "Epoch",
-        ylabel = "Loss",
+        ylabel = "MSE",
         yscale = log10
     )
     style_axis!(ax_loss, th)
@@ -454,17 +435,17 @@ function render_hnn(data, th::ThemeSpec, outdir::String; keyframes_only::Bool)
         return out
     end
 
-    frame_dir = mktempdir()
-    frame_paths = String[]
-    for k in 1:n_frames
-        k_obs[] = k
-        fp = joinpath(frame_dir, "frame_$(lpad(k, 4, '0')).png")
-        save(fp, fig; px_per_unit = 1.25)
-        push!(frame_paths, fp)
-    end
     out = joinpath(outdir, "hnn_pendulum_$(th.name).webp")
-    encode_webp(frame_paths, out, 22)
-    rm(frame_dir; recursive = true, force = true)
+    mktempdir() do frame_dir
+        frame_paths = String[]
+        for k in 1:n_frames
+            k_obs[] = k
+            fp = joinpath(frame_dir, "frame_$(lpad(k, 4, '0')).png")
+            save(fp, fig; px_per_unit = 1.25)
+            push!(frame_paths, fp)
+        end
+        encode_webp(frame_paths, out, 22)
+    end
     return out
 end
 
